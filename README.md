@@ -1,19 +1,19 @@
 # Kasavu Journeys
 
-Static Astro site for a Kochi-based travel operator. All page generation happens at build time. Interaction code runs in the browser using TypeScript, GSAP, Lenis and a single optional OGL water scene. The homepage films are included in the project and play from the same origin.
+Astro site for a Kochi-based travel operator. This branch renders pages on demand with a Node server and reads published category settings from Firestore. Interaction code runs in the browser using TypeScript, GSAP, Lenis and a single optional OGL water scene. The homepage films are included in the project and play from the same origin.
 
 ## Run locally
 
-Node.js 22 or later and npm are required.
+Use Node.js 24 LTS and npm.
 
 ```sh
 npm ci
 npm run start
 npm run build
-npm run preview
+HOST=127.0.0.1 PORT=4321 node dist/server/entry.mjs
 ```
 
-The static build is in `dist/`.
+The Node build is in `dist/`.
 
 ## Project structure
 
@@ -50,33 +50,15 @@ The static build is in `dist/`.
 
 Sample prices, availability, reviews, vehicle photos, policies and business claims need confirmation before accepting paid bookings. Replace stock pictures with exact fleet or cabin photos if that distinction matters for quotes. Keep the licensed credits for any stock media you retain.
 
-## Deploy
+## Content administration and server hosting
 
-Set `SITE_URL` to the final domain in the build environment. Canonical links, Open Graph, the sitemap and robots file use it.
+The production CMS branch builds an Astro Node app. The public assets are in `dist/client` and the server entry point is `dist/server/entry.mjs`. The package-category editor is the first module. Package records, pricing, destinations, fleet, boats, articles and other editorial content still come from the source files listed above.
 
-- **Firebase Hosting** serves the static build using the included `firebase.json`. See the instructions below.
-- **Netlify** uses the included `netlify.toml`. Build with `npm run build` and publish `dist`.
-- **Vercel** uses the included `vercel.json`. Select the Astro project, apply environment variables and deploy.
-- **S3** can serve the contents of `dist/` as a static website with `index.html` and `404.html`. With CloudFront and a private S3 REST origin, route trailing-slash paths to their corresponding `index.html` objects at the edge. Use correct content types for WebP, MP4, SVG, JavaScript, XML and WOFF2, and support HTTP byte range requests for films.
-- **Generic static hosting** must serve directory index pages. No runtime Node.js process is required.
+For local public development, run `npm run start`. A public request uses the bundled category defaults with no Firebase project configured. For admin development, use the Firebase Auth and Firestore emulators with a demo project ID. Set `SITE_URL` to the exact dev origin, `TOUR_FIREBASE_PROJECT_ID` to the demo project, `TOUR_FIREBASE_WEB_API_KEY` to a dummy value, and `FIREBASE_AUTH_EMULATOR_HOST` and `FIRESTORE_EMULATOR_HOST` to their loopback addresses before starting Astro. Create a verified test user with an `admin: true` custom claim using the Admin SDK connected to that emulator project.
 
-The preview build starts without third-party analytics, published reviews or verified claims. Respecting reduced motion or data-saving mode keeps the still visible until a visitor chooses to play a film. The film pauses when it leaves view and when the tab is hidden.
+For staging, enable email/password in Firebase Auth and create the first verified operator account. Set its `admin: true` custom claim through the Admin SDK in an authorised environment. Set both `TOUR_FIREBASE_PROJECT_ID` and `TOUR_FIREBASE_WEB_API_KEY` on Cloud Run and use Application Default Credentials from its dedicated service account. Keep emulator variables unset on the hosted service. Sign in at `/admin/`. Category keys stay stable when labels change. Hiding a category removes it from navigation and filters while retaining its package pages.
 
-## Deploy to Firebase Hosting
-
-Use Node.js 22 or later. From the project folder:
-
-```sh
-npm ci
-npx firebase-tools login
-npx firebase-tools projects:list
-SITE_URL=https://YOUR_PROJECT_ID.web.app npm run build
-npx firebase-tools deploy --only hosting --project YOUR_PROJECT_ID
-```
-
-Replace `YOUR_PROJECT_ID` with your Firebase project ID. Use your custom domain for `SITE_URL` once it is the primary address. On Windows PowerShell, set `$env:SITE_URL = "https://YOUR_PROJECT_ID.web.app"` before running `npm run build`.
-
-The included configuration serves `dist/` as a multipage site. It preserves Astro’s directory URLs and custom 404 page. If the Firebase project already hosts another site, choose a separate Firebase Hosting site and configure a Hosting target before deploying, so the existing site stays in place.
+Build the container with the final Hosting origin as the `SITE_URL` build argument. The Hosting configuration serves `dist/client` and rewrites page requests to `tour-planner-web` in `asia-south1`. Build the same commit for the container and Hosting assets. Deploy and verify against staging before switching production Hosting. Review the included Firestore rules in the context of the target database before deploying them. They deny direct client access, while the Cloud Run service reaches Firestore via its server identity.
 
 ## Pre-release verification
 

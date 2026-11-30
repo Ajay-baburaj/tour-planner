@@ -6,3 +6,6 @@ dist/
 # Local Firebase CLI files
 .firebase/
 firebase-debug.log*
+
+# Local Firebase emulator output
+firestore-debug.log*

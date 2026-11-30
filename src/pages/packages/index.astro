@@ -3,14 +3,18 @@ import Base from '../../layouts/Base.astro';
 import PageLead from '../../components/PageLead.astro';
 import PackageCard from '../../components/PackageCard.astro';
 import Icon from '../../components/Icon.astro';
-import {trips,destinationOptions,themes,months,breadcrumbSchema} from '../../data/catalogue';
+import {trips,destinationOptions,months,breadcrumbSchema} from '../../data/catalogue';
+import { readCategories } from '../../server/categories';
+const categories = await readCategories();
+const selectedTheme = Astro.url.searchParams.get('theme');
+const themes = categories.filter(category => category.active || category.key === selectedTheme);
 ---
 <Base title="Tour packages" description="Filter Kerala, domestic and international tour itineraries by destination, dates, duration and budget." schema={[breadcrumbSchema(Astro.site,[{name:'Tour packages',path:'/packages/'}])]}>
 <PageLead eyebrow="Private tours · indicative twin-share rates" title="Find your itinerary." summary="Start with a place or how you want to travel. Compare routes, save favourites and use any itinerary as the starting point for a private trip." crumbs={[{label:'Tour packages'}]}/>
 <section class="shell section catalogue" aria-label="Tour package catalogue">
   <form class="filters panel" data-package-filters>
     <label>Destination<select name="destination"><option value="">All destinations</option>{destinationOptions.map(([value,title])=><option value={value}>{title}</option>)}</select></label>
-    <label>Travel style<select name="theme"><option value="">All themes</option>{themes.map(t=><option>{t}</option>)}</select></label>
+    <label>Travel style<select name="theme"><option value="">All themes</option>{themes.map(({key,label})=><option value={key}>{label}</option>)}</select></label>
     <label>Region<select name="region"><option value="">All regions</option>{['Kerala','Domestic','International'].map(t=><option>{t}</option>)}</select></label>
     <label>Duration<select name="duration"><option value="">Any length</option><option value="1-3">1–3 days</option><option value="4-6">4–6 days</option><option value="7-30">7+ days</option></select></label>
     <label>Travel month<select name="month"><option value="">Any month</option>{months.map((month,i)=><option value={i+1}>{month}</option>)}</select></label>

@@ -11,8 +11,8 @@ import vehicles from '../../data/vehicles.json';
 import reviews from '../../data/reviews.json';
 import {trips,breadcrumbSchema} from '../../data/catalogue';
 import {currency,site,whatsapp} from '../../site.config';
-export function getStaticPaths(){return campaigns.map(campaign=>({params:{slug:campaign.slug},props:{campaign}}));}
-const {campaign}=Astro.props;
+const campaign = campaigns.find(entry => entry.slug === Astro.params.slug);
+if (!campaign) return new Response('The campaign could not be found.', { status: 404 });
 const guides=campaign.tripIds.map((id:string)=>trips.find(trip=>trip.slug===id)!).filter(Boolean);
 const carOptions=['Maruti Suzuki Dzire','Toyota Innova Crysta','Tempo Traveller 12'].map(name=>vehicles.find(vehicle=>vehicle.model===name)!);
 const notes=reviews.filter(review=>campaign.tripIds.includes(review.trip)).slice(0,2);

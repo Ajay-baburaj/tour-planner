@@ -1,0 +1,100 @@
+---
+import { adminConfigured, adminIdentity, signIn, signOut, trustedOrigin } from '../../server/admin-session';
+import { CategoryError, categoryRevision, readCategories, saveCategory } from '../../server/categories';
+import Base from '../../layouts/Base.astro';
+
+const enabled = adminConfigured();
+const identity = enabled ? await adminIdentity(Astro) : null;
+let message = '';
+if (!enabled) Astro.response.status = 503;
+if (Astro.request.method === 'POST') {
+  if (!trustedOrigin(Astro)) return new Response('Forbidden', { status: 403, headers: { 'Cache-Control': 'no-store' } });
+  if (!enabled) return new Response('Admin setup required.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  const form = await Astro.request.formData().catch(() => null);
+  if (!form) return new Response('Invalid form', { status: 400, headers: { 'Cache-Control': 'no-store' } });
+  const action = form.get('action');
+  if (action === 'login') {
+    const email = String(form.get('email') ?? '').trim();
+    const password = String(form.get('password') ?? '');
+    if (email.length <= 254 && password.length <= 1024 && await signIn(email, password, Astro)) return Astro.redirect('/admin/', 303);
+    Astro.response.status = 401;
+    message = 'Sign-in failed. Use a verified account with administrator access.';
+  } else {
+    if (!identity) return new Response('Sign in required', { status: 401, headers: { 'Cache-Control': 'no-store' } });
+    if (action === 'logout') {
+      signOut(Astro);
+      return Astro.redirect('/admin/', 303);
+    }
+    if (action !== 'save-category') return new Response('Unknown action', { status: 400, headers: { 'Cache-Control': 'no-store' } });
+    try {
+      await saveCategory(form, identity.uid);
+      return Astro.redirect('/admin/?saved=category', 303);
+    } catch (error) {
+      Astro.response.status = error instanceof CategoryError ? 400 : 503;
+      message = error instanceof CategoryError ? error.message : 'The category could not be saved. Please try again.';
+    }
+  }
+}
+const categories = identity ? await readCategories({ fresh: true }).catch(() => null) : [];
+if (categories === null) Astro.response.status = 503;
+---
+<Base title="Content administration" description="Tour Planner administration." noIndex campaign>
+  <section class="shell section admin-shell">
+    <h1>Content administration</h1>
+    {message && <p class="admin-message" role="alert">{message}</p>}
+    {identity && Astro.url.searchParams.get('saved') === 'category' && <p class="admin-message" role="status">Category saved.</p>}
+    {!enabled ? <p>Firebase administration is not configured for this environment.</p> : !identity ?
+      <form method="post" class="panel admin-login">
+        <input type="hidden" name="action" value="login" />
+        <label>Email<input type="email" autocomplete="username" name="email" maxlength="254" required /></label>
+        <label>Password<input type="password" autocomplete="current-password" name="password" maxlength="1024" required /></label>
+        <button type="submit" class="button">Sign in</button>
+      </form> :
+      <>
+        <div class="admin-heading">
+          <div><h2>Package categories</h2><p>Manage the travel styles in the public navigation and filters. Hiding a category removes it from those controls. Its package pages stay accessible.</p></div>
+          <form method="post"><button class="button secondary" name="action" value="logout">Sign out</button></form>
+        </div>
+        <p><a href="/packages/">View public packages</a></p>
+        {categories === null ? <p role="alert">Categories are temporarily unavailable.</p> :
+          <div class="admin-list">
+            {categories.map(category => (
+              <form method="post" class="panel admin-row" aria-label={`Edit ${category.label}`}>
+                <input type="hidden" name="action" value="save-category" />
+                <input type="hidden" name="key" value={category.key} />
+                <input type="hidden" name="revision" value={categoryRevision(category)} />
+                <label>Name<input name="label" value={category.label} minlength="2" maxlength="60" required /></label>
+                <label>Order<input type="number" name="order" value={category.order} min="0" max="9999" required /></label>
+                <label class="admin-checkbox"><input type="checkbox" name="active" value="yes" checked={category.active} /> Visible</label>
+                <button type="submit" class="button">Save</button>
+              </form>
+            ))}
+            <form method="post" class="panel admin-row" aria-label="Create category">
+              <input type="hidden" name="action" value="save-category" />
+              <label>New category name<input name="label" minlength="2" maxlength="60" required /></label>
+              <label>Order<input type="number" name="order" value="100" min="0" max="9999" required /></label>
+              <label class="admin-checkbox"><input type="checkbox" name="active" value="yes" /> Visible</label>
+              <button type="submit" class="button">Add category</button>
+            </form>
+          </div>}
+      </>}
+  </section>
+</Base>
+<style>
+  .admin-shell { max-width: 56rem }
+  h1 { font-size: clamp(2.3rem, 6vw, 4rem); margin-bottom: 1.6rem }
+  h2 { font-size: 1.8rem }
+  .admin-heading { display: flex; justify-content: space-between; align-items: start; gap: 1.5rem; margin-block: 1rem }
+  .admin-heading p { max-width: 40rem }
+  .admin-login, .admin-list { display: grid; gap: .8rem }
+  .admin-login { max-width: 27rem }
+  .admin-list { margin-block: 1rem }
+  label { display: grid; gap: .25rem; font-size: .9rem; font-weight: 700 }
+  .admin-row { display: grid; grid-template-columns: minmax(10rem, 1fr) 6rem max-content max-content; align-items: end; gap: .8rem }
+  .admin-checkbox { display: flex; align-items: center; gap: .4rem; align-self: center }
+  .admin-message { padding: .8rem; border: 1px solid #947149; margin-block: 1rem }
+  @media (max-width: 600px) {
+    .admin-row { grid-template-columns: minmax(0, 1fr) 6rem }
+    .admin-heading { flex-wrap: wrap }
+  }
+</style>

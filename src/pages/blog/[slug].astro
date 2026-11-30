@@ -5,8 +5,8 @@ import Crumbs from '../../components/Crumbs.astro';
 import Photo from '../../components/Photo.astro';
 import Icon from '../../components/Icon.astro';
 import {places,breadcrumbSchema} from '../../data/catalogue';
-export async function getStaticPaths(){return (await getCollection('blog')).map(article=>({params:{slug:article.id},props:{article}}));}
-const {article}=Astro.props;
+const article = (await getCollection('blog')).find(entry => entry.id === Astro.params.slug);
+if (!article) return new Response('The article could not be found.', { status: 404 });
 const {data}=article;
 const {Content}=await render(article);
 const place=places.find(place=>place.slug===data.destination)!;

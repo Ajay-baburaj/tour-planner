@@ -17,7 +17,8 @@ import reviews from '../data/reviews.json';
 import Review from '../components/Review.astro';
 import {site} from '../site.config';
 const cards = ['munnar','alleppey','varkala'].map(slug=>destinations.find(place=>place.slug===slug)!);
-const themes = ['Honeymoon','Family','Backwater','Beach','Ayurveda','Adventure','Cultural','Pilgrimage','Wildlife','Hill Station'];
+import { readCategories } from '../server/categories';
+const themes = (await readCategories()).filter(category => category.active);
 const experiences = [
   ['Snake boat races','Along the Punnamada course, crews pull the oars in time to the vanchipattu.','boat','/destinations/alleppey/'],
   ['Kathakali after dark','Arrive early to watch performers apply their elaborate make-up before the drums begin.','culture','/destinations/kochi/'],
@@ -55,7 +56,7 @@ const offerEnd = '2027-03-31T23:59:59+05:30';
   <section class="shell section home-packages">
     <SectionTitle eyebrow="Kerala tour packages" title="Journeys worth" accent="taking slowly." link="/packages/" label="Browse all packages"/>
     <div class="package-grid">{packages.slice(0,3).map(trip=><PackageCard trip={trip} compact/>)}</div>
-    <div class="themes"><h3>Find your kind of trip</h3><div class="chips">{themes.map(theme=><a href={`/packages/?theme=${encodeURIComponent(theme)}`}>{theme}</a>)}</div></div>
+    <div class="themes"><h3>Find your kind of trip</h3><div class="chips">{themes.map(theme=><a href={`/packages/?theme=${encodeURIComponent(theme.key)}`}>{theme.label}</a>)}</div></div>
   </section>
   <Journey/>
   <section class="taxi-strip"><div class="shell taxi-strip-inner"><div class="taxi-art"><Icon name="car" size={68}/><span></span></div><div><p class="eyebrow gold-rule">Airport pickups & private drivers</p><h2>Kerala, by road.</h2><p>From a Cochin Airport pickup to a week in the hills, choose a vehicle with room for your group and bags.</p></div><a class="button" href="/taxi/">Explore taxi rentals <Icon name="diagonal" size={16}/></a></div></section>

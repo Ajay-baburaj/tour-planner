@@ -6,25 +6,27 @@ import Crumbs from '../../components/Crumbs.astro';
 import PackageCard from '../../components/PackageCard.astro';
 import Form from '../../components/Form.astro';
 import Review from '../../components/Review.astro';
+import { readCategories } from '../../server/categories';
 import reviews from '../../data/reviews.json';
 import SectionTitle from '../../components/SectionTitle.astro';
 import {trips,places,tiers,priceFor,packageFaqs,routeMap,breadcrumbSchema} from '../../data/catalogue';
 import {currency, site, whatsapp} from '../../site.config';
-export function getStaticPaths(){return trips.map(trip=>({params:{slug:trip.slug},props:{trip}}));}
-const {trip}=Astro.props;
+const trip = trips.find(entry => entry.slug === Astro.params.slug);
+if (!trip) return new Response('The package could not be found.', { status: 404 });
+const themeLabel = (await readCategories()).find(category => category.key === trip.theme)?.label ?? trip.theme;
 const matchingReviews=reviews.filter(item=>item.trip===trip.slug);
 const related=trips.filter(candidate=>candidate.slug!==trip.slug && (candidate.route.some(point=>trip.route.includes(point)) || candidate.theme===trip.theme)).slice(0,3);
 const contact=whatsapp(`Hi, I'm interested in ${trip.title} (${trip.days-1}N/${trip.days}D). Travel date: __ Guests: __`);
 const context=`${trip.title} (${trip.days-1}N/${trip.days}D)`;
 const image=`/images/${trip.images[0]}-960.webp`;
 const schema=[breadcrumbSchema(Astro.site,[{name:'Tour packages',path:'/packages/'},{name:trip.title,path:Astro.url.pathname}]),
- {"@context":"https://schema.org","@type":"TouristTrip",name:trip.title,description:trip.summary,touristType:trip.theme,itinerary:{"@type":"ItemList",itemListElement:trip.places.map((name,i)=>({"@type":"ListItem",position:i+1,item:{"@type":"Place",name}}))}},
+ {"@context":"https://schema.org","@type":"TouristTrip",name:trip.title,description:trip.summary,touristType:themeLabel,itinerary:{"@type":"ItemList",itemListElement:trip.places.map((name,i)=>({"@type":"ListItem",position:i+1,item:{"@type":"Place",name}}))}},
  {"@context":"https://schema.org","@type":"Product",name:trip.title,description:trip.summary,image:new URL(image,Astro.site).href,offers:{"@type":"Offer",priceCurrency:"INR",price:trip.price,url:new URL(Astro.url.pathname,Astro.site).href}},
  {"@context":"https://schema.org","@type":"FAQPage",mainEntity:packageFaqs.map(entry=>({"@type":"Question",name:entry.title,acceptedAnswer:{"@type":"Answer",text:entry.text}}))}];
 ---
 <Base title={trip.title} description={trip.summary} image={image} schema={schema}>
 <section class="detail-hero"><Photo image={trip.images[0]} alt={`Landscape from the ${trip.title} itinerary`} sizes="100vw" eager position="center 64%"/><div class="shell">
-<Crumbs items={[{label:'Tour packages',url:'/packages/'},{label:trip.title}]}/><p class="eyebrow gold-rule">{trip.theme} · {trip.days-1} nights / {trip.days} days</p><h1>{trip.title}</h1><p>{trip.places.join(' · ')}</p></div>
+<Crumbs items={[{label:'Tour packages',url:'/packages/'},{label:trip.title}]}/><p class="eyebrow gold-rule">{themeLabel} · {trip.days-1} nights / {trip.days} days</p><h1>{trip.title}</h1><p>{trip.places.join(' · ')}</p></div>
 </section>
 <section class="shell section detail-layout">
 <article class="article-copy">

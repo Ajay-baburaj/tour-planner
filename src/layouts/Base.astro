@@ -10,10 +10,16 @@ import Icon from '../components/Icon.astro';
 import Enquiry from '../components/Enquiry.astro';
 import LocationMap from '../components/LocationMap.astro';
 import {site, whatsapp} from '../site.config';
+import { readCategories } from '../server/categories';
 const { title = 'Kerala, at its own pace', description = 'Private Kerala journeys from Kochi, across tea country, the coast and the backwaters.', campaign = false, image='/images/hero-1280.webp', schema=[], noIndex=false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const pageChat = whatsapp(`Hi, I'm checking ${title} on your website.`);
-const menus = [['Kerala', ['Adventure','Ayurveda','Backwater','Beach','Cultural','Hill Station','Honeymoon','Pilgrimage','Wildlife','Family']],['Domestic',['Goa','Hyderabad','North India','Andaman']],['International',['Malaysia','Dubai','Thailand','Singapore']]];
+const travelStyles = campaign ? [] : (await readCategories()).filter(category => category.active);
+const menus = [
+  { area: 'Kerala', param: 'theme', entries: travelStyles.map(({key, label}) => ({ key, label })) },
+  { area: 'Domestic', param: 'destination', entries: ['Goa','Hyderabad','North India','Andaman'].map(label => ({ key: label, label })) },
+  { area: 'International', param: 'destination', entries: ['Malaysia','Dubai','Thailand','Singapore'].map(label => ({ key: label, label })) },
+];
 ---
 <!doctype html><html lang="en">
 <head>
@@ -30,7 +36,7 @@ const menus = [['Kerala', ['Adventure','Ayurveda','Backwater','Beach','Cultural'
   <div class="utility"><div class="shell"><span><Icon name="pin" size={14}/> Kochi, Kerala · India</span><div>{site.hours && <span>{site.hours}</span>}{site.phone && <a href={`tel:${site.phone}`}>{site.phone}</a>}{site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}{pageChat && <a href={pageChat}>WhatsApp</a>}{site.socials.map(s=><a href={s.url}>{s.label}</a>)}{!site.phone && <a href="/contact/">Trip planning & enquiries <Icon name="diagonal" size={13}/></a>}</div></div></div>
   <div class="shell nav"><Logo/><button type="button" class="menu-toggle icon-button" aria-controls="main-nav" aria-expanded="false" aria-label="Open menu"><Icon name="menu"/></button>
   <nav id="main-nav" aria-label="Main navigation">
-    <details class="mega"><summary>Tour Packages <Icon name="down" size={14}/></summary><div class="mega-panel">{menus.map(([area, entries])=><section><h2><a href={`/packages/?region=${area}`}>{area}</a></h2>{(entries as string[]).map(entry=><a href={`/packages/?${area==='Kerala' ? 'theme' : 'destination'}=${encodeURIComponent(entry)}`}>{entry}</a>)}</section>)}<a class="text-link" href="/packages/">All itineraries <Icon name="arrow" size={16}/></a></div></details>
+    <details class="mega"><summary>Tour Packages <Icon name="down" size={14}/></summary><div class="mega-panel">{menus.map(({area, param, entries})=><section><h2><a href={`/packages/?region=${area}`}>{area}</a></h2>{entries.map(({key,label})=><a href={`/packages/?${param}=${encodeURIComponent(key)}`}>{label}</a>)}</section>)}<a class="text-link" href="/packages/">All itineraries <Icon name="arrow" size={16}/></a></div></details>
     <a href="/destinations/">Destinations</a><a href="/taxi/">Taxi Rentals</a><a href="/houseboats/">Houseboats</a><a href="/kerala/">Kerala Guide</a><a href="/about/">About</a><a href="/blog/">Blog</a><a href="/contact/">Contact</a>
   </nav><button class="button nav-cta" data-enquire>Plan my trip <Icon name="diagonal" size={15}/></button></div>
 </header>}
