@@ -8,7 +8,9 @@ export const onRequest = defineMiddleware(async ({ url, request }, next) => {
     response.headers.set('X-Frame-Options', 'DENY');
   } else if (request.method === 'GET' && !url.search && response.status === 200 &&
     response.headers.get('Content-Type')?.includes('text/html') && !response.headers.has('Set-Cookie')) {
-    response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=30');
+    const isEditorialPage = url.pathname === '/' || /^\/(?:destinations|blog)(?:\/|$)/.test(url.pathname);
+    const edgeTtl = isEditorialPage ? 300 : 30;
+    response.headers.set('Cache-Control', `public, max-age=0, s-maxage=${edgeTtl}`);
   }
   return response;
 });
