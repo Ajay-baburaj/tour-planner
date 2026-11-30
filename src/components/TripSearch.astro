@@ -1,6 +1,7 @@
 ---
+import { published } from '../server/content';
 import Icon from './Icon.astro';
-import destinations from '../data/destinations.json';
+const destinations = await published('destinations');
 import { readCategories } from '../server/categories';
 const themes = (await readCategories()).filter(category => category.active);
 const fields = [

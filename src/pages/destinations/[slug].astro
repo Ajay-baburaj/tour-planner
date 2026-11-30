@@ -1,11 +1,13 @@
 ---
+import { published } from '../../server/content';
 import Base from '../../layouts/Base.astro';
 import Crumbs from '../../components/Crumbs.astro';
 import Photo from '../../components/Photo.astro';
 import Icon from '../../components/Icon.astro';
 import SectionTitle from '../../components/SectionTitle.astro';
 import PackageCard from '../../components/PackageCard.astro';
-import {places,trips,openMap,breadcrumbSchema} from '../../data/catalogue';
+import {openMap,breadcrumbSchema} from '../../data/catalogue';
+const [places,trips] = await Promise.all([published('destinations'),published('packages')]);
 const place = places.find(entry => entry.slug === Astro.params.slug);
 if (!place) return new Response('The destination could not be found.', { status: 404 });
 const listing=trips.filter(trip=>trip.route.includes(place.slug));
@@ -13,7 +15,7 @@ const modes:Record<string,string>={munnar:'tea',alleppey:'boat',kumarakom:'boat'
 const mode=modes[place.slug]||'landscape';
 const drive=new URLSearchParams({api:'1',origin:'Cochin International Airport',destination:`${place.lat},${place.lon}`,travelmode:'driving'});
 ---
-<Base title={`${place.name} travel guide & tours`} description={place.summary} image={`/images/${place.image}-960.webp`} schema={[breadcrumbSchema(Astro.site,[{name:'Destinations',path:'/destinations/'},{name:place.name,path:Astro.url.pathname}])]}>
+<Base title={`${place.name} travel guide & tours`} description={place.summary} image={`/images/${place.image}-${place.image==='hero'?1280:960}.webp`} schema={[breadcrumbSchema(Astro.site,[{name:'Destinations',path:'/destinations/'},{name:place.name,path:Astro.url.pathname}])]}>
 <section class={`detail-hero destination-hero scene-${mode}`} data-destination-scene>
 <Photo image={place.image} alt={`${place.name}, Kerala`} sizes="100vw" eager position={mode==='boat'?'center 71%':'center 60%'}/>
 {mode!=='landscape' && <svg class="destination-motion-art" viewBox="0 0 560 310" aria-hidden="true">

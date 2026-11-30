@@ -18,7 +18,13 @@ export const packageFaqs = [
   {title:'Are attractions, flights and meals included?', text:'See the inclusions for the sample plan. International and domestic flights, attraction tickets and meals outside the stated plan are priced separately.'},
   {title:'How does cancellation work?', text:'The written quote specifies deposit, supplier deadlines and cancellation charges before booking. Hotel, boat and ticket suppliers can have different terms.'},
 ];
-export const destinationOptions = [...places.map(({slug,name})=>[slug,name] as const),...['Kozhikode','Goa','Hyderabad','North India','Andaman','Malaysia','Dubai','Thailand','Singapore'].map(p=>[p,p] as const)];
+export function destinationOptionsFor(destinations: typeof places, packages: Trip[]) {
+  const options = new Map(destinations.map(({slug,name})=>[slug,name]));
+  for (const trip of packages) trip.route.forEach((key,index)=> {
+    if (!options.has(key)) options.set(key,trip.places[index] ?? key);
+  });
+  return [...options];
+}
 export const themes = [...new Set(trips.map(trip=>trip.theme))].sort();
 export const months = Array.from({length:12}, (_, index) => new Intl.DateTimeFormat('en-IN',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2026,index,10))));
 export const openMap = (location:string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;

@@ -4,9 +4,11 @@ import PageLead from '../components/PageLead.astro';
 import Form from '../components/Form.astro';
 import Icon from '../components/Icon.astro';
 import LocationMap from '../components/LocationMap.astro';
-import {site,whatsapp} from '../site.config';
+import { siteWhatsApp, siteSettings } from '../server/site-settings';
+const site = await siteSettings();
+const whatsapp = siteWhatsApp(site);
 import {openMap,breadcrumbSchema} from '../data/catalogue';
-const chat=whatsapp("Hi, I'm checking the Kasavu Journeys contact page. I'd like to enquire about a Kerala trip.");
+const chat=whatsapp(`Hi, I'm checking the ${site.name} contact page. I'd like to enquire about a Kerala trip.`);
 const faqs=[
  ['Where do private tours start?','Kochi is the primary arrival point. For routes in North or South Kerala we can quote pickup from another airport, railway station or hotel.'],
  ['What should I send with my enquiry?','Share your travel dates, who is coming and two or three places you want to include. Add any dietary, luggage, mobility or room requirements.'],

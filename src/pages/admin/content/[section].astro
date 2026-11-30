@@ -1,0 +1,110 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { adminIdentity, trustedOrigin } from '../../../server/admin-session';
+import { readCategories } from '../../../server/categories';
+import { isSection, sectionLabels, defaultsFor, singleRecord, slugSchema } from '../../../server/content-schema';
+import { ContentError, editorRecords, writeContent } from '../../../server/content';
+
+const section = Astro.params.section ?? '';
+if (!isSection(section)) return new Response('Content section not found.', {status:404});
+const identity = await adminIdentity(Astro);
+if (!identity) {
+  if (Astro.request.method==='POST') return new Response('Sign in required.',{status:401});
+  return Astro.redirect('/admin/',303);
+}
+const base = `/admin/content/${section}/`;
+const id = Astro.url.searchParams.get('record') || singleRecord[section] || '';
+if (id && !slugSchema.safeParse(id).success) return new Response('Record not found.',{status:404});
+const sample = Object.values(await defaultsFor(section))[0];
+const entries = Object.entries(sample);
+let message = '';
+let submitted:FormData | undefined;
+if (Astro.request.method==='POST') {
+  if (!trustedOrigin(Astro)) return new Response('Forbidden',{status:403});
+  if (Number(Astro.request.headers.get('Content-Length')) > 180_000) return new Response('Content is too large.',{status:413});
+  const body = await Astro.request.text();
+  if (Buffer.byteLength(body) > 180_000) return new Response('Content is too large.',{status:413});
+  const form = new FormData();
+  for (const [key,value] of new URLSearchParams(body)) form.append(key,value);
+  submitted = form;
+  const key = id || String(form.get('record') ?? '').trim();
+  try {
+    const payload = Object.fromEntries(entries.map(([field,value])=>{
+      const raw = String(form.get(`field:${field}`) ?? '');
+      if (Array.isArray(value)) {
+        try {return [field,JSON.parse(raw)];}
+        catch {throw new ContentError(`Check the JSON in ${field}.`);}
+      }
+      if (typeof value==='number') return [field,raw.trim() ? Number(raw) : null];
+      if (typeof value==='boolean') return [field,raw==='yes'];
+      return [field,raw];
+    }));
+    form.set('payload',JSON.stringify(payload));
+    await writeContent(section,key,form,identity.uid);
+    return Astro.redirect(`${base}?record=${encodeURIComponent(key)}&saved=${form.get('action')==='publish'?'published':'draft'}`,303);
+  } catch (error) {
+    Astro.response.status = error instanceof ContentError ? 400 : 503;
+    message = error instanceof ContentError ? error.message : 'Could not save this record. Try again shortly.';
+  }
+}
+const records = await editorRecords(section).catch(()=>null);
+if (!records) Astro.response.status=503;
+const record = records?.get(id);
+if (records && id && !record) return new Response('Record not found.',{status:404});
+const create = !id && Astro.url.searchParams.get('new')==='1';
+const data = Object.entries(record?.draft ?? record?.published ?? sample);
+const categories = section==='packages' ? await readCategories({fresh:true}).catch(()=>[]) : [];
+const display = (value: Record<string,unknown> | undefined,key:string) => String(value?.title ?? value?.name ?? value?.model ?? value?.label ?? key);
+const label = (key:string) => key.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./, char=>char.toUpperCase());
+---
+<Base title={sectionLabels[section]} noIndex campaign>
+<section class="shell section editor">
+  <p><a href="/admin/">← Content dashboard</a></p>
+  <h1>{sectionLabels[section]}</h1>
+  {message && <p class="editor-message" role="alert">{message}</p>}
+  {Astro.url.searchParams.get('saved')==='draft' && <p class="editor-message" role="status">Draft saved.</p>}
+  {Astro.url.searchParams.get('saved')==='published' && <p class="editor-message" role="status">Published. Visitors may see the previous version until the cache expires.</p>}
+  {!records ? <p role="alert">This section is temporarily unavailable.</p> : id || create ? (
+    <form method="post" action={id ? `${base}?record=${encodeURIComponent(id)}` : `${base}?new=1`} class="panel editor-form">
+      <h2>{create ? 'New record' : display(record?.draft ?? record?.published,id)}</h2>
+      <p>{record?.published ? 'Published' : 'Unpublished'}{record?.draft && ' · Draft loaded'}</p>
+      <input type="hidden" name="revision" value={submitted?.get('revision')?.toString() ?? record?.revision ?? 0} />
+      {create && <label>Record ID<input name="record" maxlength="96" pattern="[a-z0-9]+(-[a-z0-9]+)*" value={submitted?.get('record')?.toString() ?? ''} required /><small>For linked pages, use the same value for the slug.</small></label>}
+      {data.map(([key,value])=>{
+        const field=`field:${key}`;
+        const restored = submitted?.get(field)?.toString();
+        const valueText=restored ?? (create ? (Array.isArray(value) ? JSON.stringify(value,null,2) : key==='slug' ? '' : String(value)) : (Array.isArray(value) ? JSON.stringify(value,null,2) : String(value)));
+        if (key==='theme' && categories.length) return <label>Travel style<select name={field}>{categories.map(category=><option value={category.key} selected={valueText===category.key}>{category.label}</option>)}</select></label>;
+        if (typeof value==='boolean') return <label class="editor-checkbox"><input type="checkbox" name={field} value="yes" checked={submitted ? restored==='yes' : value} />{label(key)}</label>;
+        if (Array.isArray(value) || ['summary','stay','text','description','body'].includes(key)) return <label class="wide">{label(key)}{Array.isArray(value) && <small>Keep the list in JSON format. The prefilled values show the structure.</small>}<textarea name={field} rows={Array.isArray(value) ? 7 : 4} maxlength="80000" required>{valueText}</textarea></label>;
+        return <label>{label(key)}<input name={field} type={typeof value==='number' ? 'number' : 'text'} step={typeof value==='number' ? 'any' : undefined} value={valueText} readonly={key==='slug' && Boolean(id)} required={!['badge','malayalam','phone','whatsapp','email','address','hours'].includes(key)} /></label>;
+      })}
+      <div class="wide editor-actions">
+        <button class="button outline" name="action" value="draft">Save draft</button>
+        <button class="button" name="action" value="publish">Publish</button>
+        <a href={base}>Back to records</a>
+      </div>
+    </form>
+  ) : (
+    <>
+      <a class="button" href={`${base}?new=1`}>Create record</a>
+      <ul>{Array.from(records,([key,entry])=><li><a href={`${base}?record=${encodeURIComponent(key)}`}>{display(entry.draft ?? entry.published,key)}</a><small>{entry.published ? 'Published' : 'Draft'}</small></li>)}</ul>
+    </>
+  )}
+</section>
+</Base>
+<style>
+  .editor { max-width: 60rem; }
+  .editor h1 { margin: .8rem 0 1rem; }
+  .editor h2 { font-size:1.7rem; }
+  .editor-form { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  .editor-form h2,.editor-form > p,.wide { grid-column:1/-1; }
+  label { display:grid; gap:.35rem; font-weight:750; }
+  small { color:#43524b; font-weight:500; }
+  li { margin-block:.6rem; }
+  li small { margin-inline-start:.6rem; }
+  .editor a:not(.button) { text-decoration:underline; }
+  .editor-checkbox,.editor-actions { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; }
+  .editor-message { border:1px solid #947149; padding:.7rem; margin-block:.8rem; }
+  @media(max-width:620px) { .editor-form { grid-template-columns:1fr; } }
+</style>

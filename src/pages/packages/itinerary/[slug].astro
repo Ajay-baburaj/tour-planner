@@ -1,6 +1,10 @@
 ---
-import {trips} from '../../../data/catalogue';
-import { site,currency } from '../../../site.config';
+import { published } from '../../../server/content';
+
+import { currency } from '../../../site.config';
+import { siteSettings } from '../../../server/site-settings';
+const site = await siteSettings();
+const trips = await published('packages');
 const trip = trips.find(entry => entry.slug === Astro.params.slug);
 if (!trip) return new Response('The itinerary could not be found.', { status: 404 });
 ---

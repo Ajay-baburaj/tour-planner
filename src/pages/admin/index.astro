@@ -2,6 +2,7 @@
 import { adminConfigured, adminIdentity, signIn, signOut, trustedOrigin } from '../../server/admin-session';
 import { CategoryError, categoryRevision, readCategories, saveCategory } from '../../server/categories';
 import Base from '../../layouts/Base.astro';
+import {sectionLabels} from '../../server/content-schema';
 
 const enabled = adminConfigured();
 const identity = enabled ? await adminIdentity(Astro) : null;
@@ -55,6 +56,7 @@ if (categories === null) Astro.response.status = 503;
           <div><h2>Package categories</h2><p>Manage the travel styles in the public navigation and filters. Hiding a category removes it from those controls. Its package pages stay accessible.</p></div>
           <form method="post"><button class="button secondary" name="action" value="logout">Sign out</button></form>
         </div>
+        <nav class="admin-sections" aria-label="Content editors">{Object.entries(sectionLabels).map(([key,label])=><a class="button outline" href={`/admin/content/${key}/`}>{label}</a>)}</nav>
         <p><a href="/packages/">View public packages</a></p>
         {categories === null ? <p role="alert">Categories are temporarily unavailable.</p> :
           <div class="admin-list">
@@ -85,6 +87,7 @@ if (categories === null) Astro.response.status = 503;
   h1 { font-size: clamp(2.3rem, 6vw, 4rem); margin-bottom: 1.6rem }
   h2 { font-size: 1.8rem }
   .admin-heading { display: flex; justify-content: space-between; align-items: start; gap: 1.5rem; margin-block: 1rem }
+  .admin-sections { display:flex; flex-wrap:wrap; gap:.55rem; margin-block:1rem; }
   .admin-heading p { max-width: 40rem }
   .admin-login, .admin-list { display: grid; gap: .8rem }
   .admin-login { max-width: 27rem }

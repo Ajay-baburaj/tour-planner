@@ -1,6 +1,7 @@
 ---
 import Icon from './Icon.astro';
-import {site} from '../site.config';
+import { siteSettings } from '../server/site-settings';
+const site = await siteSettings();
 const { id, context, kind='trip', choices=[], secondary=[], defaultChoice='', actionText='Send enquiry', thankYou=false } = Astro.props;
 const today = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 ---

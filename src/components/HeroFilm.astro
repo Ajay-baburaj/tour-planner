@@ -1,16 +1,11 @@
 ---
 import Icon from './Icon.astro';
 import Photo from './Photo.astro';
-const scenes=[
- {file:'backwaters',name:'Backwaters',caption:'Alleppey Backwaters',coords:'09°30′ N · 76°20′ E'},
- {file:'tea-country',name:'Tea Country',caption:'Munnar, Western Ghats',coords:'10°05′ N · 77°03′ E'},
- {file:'houseboat',name:'Houseboat',caption:'Alleppey Houseboats',coords:'09°30′ N · 76°20′ E'},
-];
-const { area='media' }=Astro.props;
+const {area='media',scenes,poster,posterAlt}=Astro.props;
 ---
 {area==='media' ? (
 <div class="hero-photo" data-water-hero>
-  <Photo image="hero" alt="A timber boat glides past coconut palms on the Alleppey backwaters" sizes="100vw" eager position="center 58%"/>
+  <Photo image={poster} alt={posterAlt} sizes="100vw" eager position="center 58%"/>
   <video id="hero-film" class="hero-film" muted loop playsinline preload="none" aria-hidden="true" disablepictureinpicture></video>
   <canvas class="water-canvas" aria-hidden="true"></canvas>
   <div class="hero-mist" aria-hidden="true"></div>

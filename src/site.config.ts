@@ -14,7 +14,7 @@ export const site = {
   newsletter: import.meta.env.PUBLIC_NEWSLETTER_ENDPOINT || '',
 };
 
-export const whatsapp = (message: string) =>
-  site.whatsapp ? `https://wa.me/${site.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(message)}` : '';
+export const whatsappLink = (phone: string, message: string) =>
+  phone ? `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}` : '';
 
 export const currency = (value: number) => `₹${new Intl.NumberFormat('en-IN').format(value)}`;

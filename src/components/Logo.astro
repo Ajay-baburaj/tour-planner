@@ -1,4 +1,7 @@
 ---
 import Icon from './Icon.astro';
+import { siteSettings } from '../server/site-settings';
+const {name} = await siteSettings();
+const [first,...rest] = name.split(/\s+/);
 ---
-<a class="brand" href="/" aria-label="Kasavu Journeys home"><span class="brand-mark"><Icon name="palm" size={27}/></span><span>Kasavu<small>JOURNEYS</small></span></a>
+<a class="brand" href="/" aria-label={`${name} home`}><span class="brand-mark"><Icon name="palm" size={27}/></span><span>{first}{rest.length>0 && <small>{rest.join(' ').toUpperCase()}</small>}</span></a>

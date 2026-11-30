@@ -1,8 +1,9 @@
 ---
+import { published } from '../server/content';
 import Base from '../layouts/Base.astro';
 import PageLead from '../components/PageLead.astro';
 import Review from '../components/Review.astro';
-import data from '../data/reviews.json';
+const data = await published('reviews');
 import {breadcrumbSchema} from '../data/catalogue';
 ---
 <Base title="Traveller stories" description="Illustrative traveller feedback on Kerala road days, tea estate stays and houseboat trips." schema={[breadcrumbSchema(Astro.site,[{name:'Traveller stories',path:'/testimonials/'}])]}>

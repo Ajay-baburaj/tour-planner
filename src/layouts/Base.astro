@@ -9,7 +9,9 @@ import Logo from '../components/Logo.astro';
 import Icon from '../components/Icon.astro';
 import Enquiry from '../components/Enquiry.astro';
 import LocationMap from '../components/LocationMap.astro';
-import {site, whatsapp} from '../site.config';
+import { siteWhatsApp, siteSettings } from '../server/site-settings';
+const site = await siteSettings();
+const whatsapp = siteWhatsApp(site);
 import { readCategories } from '../server/categories';
 const { title = 'Kerala, at its own pace', description = 'Private Kerala journeys from Kochi, across tea country, the coast and the backwaters.', campaign = false, image='/images/hero-1280.webp', schema=[], noIndex=false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -33,7 +35,7 @@ const menus = [
 <body>
 <a class="skip" href="#main">Skip to content</a><div class="route-curtain" aria-hidden="true"></div>
 {!campaign && <header class="site-header">
-  <div class="utility"><div class="shell"><span><Icon name="pin" size={14}/> Kochi, Kerala · India</span><div>{site.hours && <span>{site.hours}</span>}{site.phone && <a href={`tel:${site.phone}`}>{site.phone}</a>}{site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}{pageChat && <a href={pageChat}>WhatsApp</a>}{site.socials.map(s=><a href={s.url}>{s.label}</a>)}{!site.phone && <a href="/contact/">Trip planning & enquiries <Icon name="diagonal" size={13}/></a>}</div></div></div>
+  <div class="utility"><div class="shell"><span><Icon name="pin" size={14}/> {site.location} · India</span><div>{site.hours && <span>{site.hours}</span>}{site.phone && <a href={`tel:${site.phone}`}>{site.phone}</a>}{site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}{pageChat && <a href={pageChat}>WhatsApp</a>}{site.socials.map(s=><a href={s.url}>{s.label}</a>)}{!site.phone && <a href="/contact/">Trip planning & enquiries <Icon name="diagonal" size={13}/></a>}</div></div></div>
   <div class="shell nav"><Logo/><button type="button" class="menu-toggle icon-button" aria-controls="main-nav" aria-expanded="false" aria-label="Open menu"><Icon name="menu"/></button>
   <nav id="main-nav" aria-label="Main navigation">
     <details class="mega"><summary>Tour Packages <Icon name="down" size={14}/></summary><div class="mega-panel">{menus.map(({area, param, entries})=><section><h2><a href={`/packages/?region=${area}`}>{area}</a></h2>{entries.map(({key,label})=><a href={`/packages/?${param}=${encodeURIComponent(key)}`}>{label}</a>)}</section>)}<a class="text-link" href="/packages/">All itineraries <Icon name="arrow" size={16}/></a></div></details>
@@ -44,7 +46,7 @@ const menus = [
 {!campaign && <footer class="footer"><div class="shell footer-grid">
 <div><Logo/><p>Private journeys through tea country, quiet waterways and the Kerala coast.</p><a href="/credits/">Photography credits</a></div>
 <div><h2>Explore</h2><a href="/packages/">Tour packages</a><a href="/destinations/">Destinations</a><a href="/taxi/">Taxi rentals</a><a href="/houseboats/">Houseboats</a><a href="/kerala/">Kerala guide</a><a href="/kerala/#seasons">Best time to visit</a><a href="/kerala/#festivals">Festival calendar</a></div>
-<div><h2>Kasavu Journeys</h2><a href="/about/">About us</a><a href="/services/">Services</a><a href="/testimonials/">Trip feedback</a><a href="/blog/">Travel journal</a><a href="/contact/">Contact</a></div>
+<div><h2>{site.name}</h2><a href="/about/">About us</a><a href="/services/">Services</a><a href="/testimonials/">Trip feedback</a><a href="/blog/">Travel journal</a><a href="/contact/">Contact</a></div>
 <div><h2>Find us</h2><p>{site.address || 'Kochi, near Cochin International Airport'}{site.hours && <><br/>{site.hours}</>}</p>{site.phone && <a href={`tel:${site.phone}`}>{site.phone}</a>}{site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}{site.socials.map(s=><a href={s.url}>{s.label}</a>)}<a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.mapQuery)}`} target="_blank" rel="noopener">{site.address ? 'Office on the map' : 'Cochin Airport on the map'} <Icon name="diagonal" size={14}/></a><LocationMap compact/>
 {site.newsletter ? <form action={site.newsletter} method="post"><label for="newsletter">Travel notes by email</label><input id="newsletter" type="email" name="email" required autocomplete="email"/><button class="button">Subscribe</button></form> : <a href="/blog/">Read our travel notes</a>}</div></div>
 <div class="shell footnote"><span>© {new Date().getFullYear()} {site.name}</span><span lang="ml">കേരളം</span></div></footer>}

@@ -1,4 +1,5 @@
 ---
+import { published } from '../../server/content';
 import Base from '../../layouts/Base.astro';
 import Icon from '../../components/Icon.astro';
 import Photo from '../../components/Photo.astro';
@@ -7,10 +8,14 @@ import PackageCard from '../../components/PackageCard.astro';
 import Form from '../../components/Form.astro';
 import Review from '../../components/Review.astro';
 import { readCategories } from '../../server/categories';
-import reviews from '../../data/reviews.json';
+
 import SectionTitle from '../../components/SectionTitle.astro';
-import {trips,places,tiers,priceFor,packageFaqs,routeMap,breadcrumbSchema} from '../../data/catalogue';
-import {currency, site, whatsapp} from '../../site.config';
+import {tiers,priceFor,packageFaqs,routeMap,breadcrumbSchema} from '../../data/catalogue';
+import { currency } from '../../site.config';
+import { siteWhatsApp, siteSettings } from '../../server/site-settings';
+const site = await siteSettings();
+const whatsapp = siteWhatsApp(site);
+const [trips,places,reviews] = await Promise.all([published('packages'),published('destinations'),published('reviews')]);
 const trip = trips.find(entry => entry.slug === Astro.params.slug);
 if (!trip) return new Response('The package could not be found.', { status: 404 });
 const themeLabel = (await readCategories()).find(category => category.key === trip.theme)?.label ?? trip.theme;
@@ -18,7 +23,8 @@ const matchingReviews=reviews.filter(item=>item.trip===trip.slug);
 const related=trips.filter(candidate=>candidate.slug!==trip.slug && (candidate.route.some(point=>trip.route.includes(point)) || candidate.theme===trip.theme)).slice(0,3);
 const contact=whatsapp(`Hi, I'm interested in ${trip.title} (${trip.days-1}N/${trip.days}D). Travel date: __ Guests: __`);
 const context=`${trip.title} (${trip.days-1}N/${trip.days}D)`;
-const image=`/images/${trip.images[0]}-960.webp`;
+const hero = trip.images[0];
+const image=`/images/${hero}-${hero==='hero'?1280:960}.webp`;
 const schema=[breadcrumbSchema(Astro.site,[{name:'Tour packages',path:'/packages/'},{name:trip.title,path:Astro.url.pathname}]),
  {"@context":"https://schema.org","@type":"TouristTrip",name:trip.title,description:trip.summary,touristType:themeLabel,itinerary:{"@type":"ItemList",itemListElement:trip.places.map((name,i)=>({"@type":"ListItem",position:i+1,item:{"@type":"Place",name}}))}},
  {"@context":"https://schema.org","@type":"Product",name:trip.title,description:trip.summary,image:new URL(image,Astro.site).href,offers:{"@type":"Offer",priceCurrency:"INR",price:trip.price,url:new URL(Astro.url.pathname,Astro.site).href}},

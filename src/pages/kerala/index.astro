@@ -1,11 +1,13 @@
 ---
+import { published } from '../../server/content';
 import Base from '../../layouts/Base.astro';
 import PageLead from '../../components/PageLead.astro';
 import SectionTitle from '../../components/SectionTitle.astro';
 import DestinationCard from '../../components/DestinationCard.astro';
 import Icon from '../../components/Icon.astro';
 import Climate from '../../components/Climate.astro';
-import {places,breadcrumbSchema} from '../../data/catalogue';
+import {breadcrumbSchema} from '../../data/catalogue';
+const places = await published('destinations');
 const festivals=[
  ['April · typically mid-month','Vishu','An early-morning kani display and a family meal mark the holiday. Ask your host what is open locally.'],
  ['April or May · temple calendar','Thrissur Pooram','The city centre fills for processions and percussion. Confirm current dates and access before booking.'],

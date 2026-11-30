@@ -1,10 +1,14 @@
 ---
+import { published } from '../../server/content';
 import Base from '../../layouts/Base.astro';
 import PageLead from '../../components/PageLead.astro';
 import PackageCard from '../../components/PackageCard.astro';
 import Icon from '../../components/Icon.astro';
-import {trips,destinationOptions,months,breadcrumbSchema} from '../../data/catalogue';
+import {destinationOptionsFor,months,breadcrumbSchema} from '../../data/catalogue';
 import { readCategories } from '../../server/categories';
+const trips = await published('packages');
+const destinationOptions = destinationOptionsFor(await published('destinations'),trips);
+const maxBudget = Math.max(80_000, Math.ceil(Math.max(...trips.map(trip=>trip.price)) / 500) * 500);
 const categories = await readCategories();
 const selectedTheme = Astro.url.searchParams.get('theme');
 const themes = categories.filter(category => category.active || category.key === selectedTheme);
@@ -19,8 +23,8 @@ const themes = categories.filter(category => category.active || category.key ===
     <label>Duration<select name="duration"><option value="">Any length</option><option value="1-3">1–3 days</option><option value="4-6">4–6 days</option><option value="7-30">7+ days</option></select></label>
     <label>Travel month<select name="month"><option value="">Any month</option>{months.map((month,i)=><option value={i+1}>{month}</option>)}</select></label>
     <label>Travellers<select name="travellers"><option value="">Any group</option><option value="1">Solo</option><option value="2">2 travellers</option><option value="3-5">3–5 travellers</option><option value="6+">6+ travellers</option></select></label>
-    <label>Minimum budget <output for="minPrice" data-min-price>₹0</output><input name="min" id="minPrice" type="range" min="0" max="80000" step="500" value="0"/></label>
-    <label>Maximum budget <output for="maxPrice" data-max-price>₹80,000</output><input name="max" id="maxPrice" type="range" min="0" max="80000" step="500" value="80000"/></label>
+    <label>Minimum budget <output for="minPrice" data-min-price>₹0</output><input name="min" id="minPrice" type="range" min="0" max={maxBudget} step="500" value="0"/></label>
+    <label>Maximum budget <output for="maxPrice" data-max-price>{new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(maxBudget)}</output><input name="max" id="maxPrice" type="range" min="0" max={maxBudget} step="500" value={maxBudget}/></label>
     <label>Sort by<select name="sort"><option value="">Popularity</option><option value="price-up">Price · low to high</option><option value="price-down">Price · high to low</option><option value="length">Duration · shortest first</option></select></label>
   </form>
   <div class="filter-bar"><p data-results role="status">{trips.length} sample itineraries</p><div><label><input type="checkbox" data-saved-only/> Saved trips only</label><button type="button" class="button outline" data-clear-filters>Reset filters</button><button type="button" class="button" data-open-compare disabled>Compare <span data-compare-count>0</span></button></div></div>

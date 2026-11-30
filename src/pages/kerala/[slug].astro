@@ -1,5 +1,6 @@
 ---
-import {places} from '../../data/catalogue';
+import { published } from '../../server/content';
+const places = await published('destinations');
 if (!places.some(place => place.slug === Astro.params.slug)) return new Response('The destination could not be found.', { status: 404 });
 return Astro.redirect(`/destinations/${Astro.params.slug}/`,301);
 ---

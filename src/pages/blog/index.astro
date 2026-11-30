@@ -1,11 +1,11 @@
 ---
-import {getCollection} from 'astro:content';
+import {published} from '../../server/content';
 import Base from '../../layouts/Base.astro';
 import PageLead from '../../components/PageLead.astro';
 import Photo from '../../components/Photo.astro';
 import Icon from '../../components/Icon.astro';
 import {breadcrumbSchema} from '../../data/catalogue';
-const articles=(await getCollection('blog')).sort((a,b)=>a.data.order-b.data.order);
+const articles=(await published('journal')).sort((a,b)=>a.order-b.order).map(data=>({id:data.slug,data}));
 const categories=[...new Set(articles.map(article=>article.data.category))].sort();
 ---
 <Base title="Kerala travel journal" description="Practical notes on Kerala’s tea estates, backwaters, wildlife, coast and historic towns." schema={[breadcrumbSchema(Astro.site,[{name:'Travel journal',path:'/blog/'}])]}>
